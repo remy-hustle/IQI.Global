@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IQI Global · Claude AI Assistant Demo</title>
+<style>
+  :root{
+    --iqi-red:#E4002B;
+    --iqi-red-dark:#B8001F;
+    --iqi-red-soft:#FCE8EC;
+    --charcoal:#1C1C1E;
+    --charcoal-2:#2A2A2E;
+    --grey:#6B7280;
+    --grey-light:#9CA3AF;
+    --line:#E7E7EA;
+    --bg:#F4F5F7;
+    --card:#FFFFFF;
+    --green:#0E9F6E;
+    --amber:#F39C12;
+    --blue:#2563EB;
+    --radius:14px;
+    --shadow:0 1px 3px rgba(0,0,0,.06),0 6px 24px rgba(0,0,0,.05);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--charcoal);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  /* Layout */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:250px;background:var(--charcoal);color:#fff;display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:20}
+  .main{margin-left:250px;flex:1;display:flex;flex-direction:column;min-width:0}
+
+  /* Logo */
+  .brand{padding:24px 22px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-mark{width:40px;height:40px;background:var(--iqi-red);border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;letter-spacing:-1px;color:#fff;box-shadow:0 4px 12px rgba(228,0,43,.4)}
+  .logo-text{line-height:1}
+  .logo-text b{font-size:19px;font-weight:800;letter-spacing:.5px}
+  .logo-text span{display:block;font-size:10px;letter-spacing:3px;color:var(--grey-light);margin-top:3px}
+  .powered{font-size:10.5px;color:var(--grey-light);margin-top:16px;display:flex;align-items:center;gap:6px}
+  .powered .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(14,159,110,.2)}
+
+  /* Nav */
+  nav{padding:14px 12px;flex:1;overflow-y:auto}
+  .nav-label{font-size:10px;letter-spacing:1.5px;color:var(--grey);padding:12px 12px 6px;text-transform:uppercase}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;cursor:pointer;color:#D1D1D6;font-size:14px;font-weight:500;transition:.15s;margin-bottom:2px}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-item.active{background:var(--iqi-red);color:#fff;box-shadow:0 4px 14px rgba(228,0,43,.35)}
+  .nav-item .ico{width:20px;text-align:center;font-size:16px}
+  .nav-item .badge{margin-left:auto;background:rgba(255,255,255,.18);font-size:11px;padding:1px 8px;border-radius:20px;font-weight:600}
+  .nav-item.active .badge{background:rgba(0,0,0,.2)}
+
+  .agent-card{margin:12px;padding:14px;background:rgba(255,255,255,.05);border-radius:12px;display:flex;align-items:center;gap:11px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--iqi-red),#ff5a7a);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+  .agent-card .n{font-size:13px;font-weight:600}
+  .agent-card .r{font-size:11px;color:var(--grey-light)}
+
+  /* Topbar */
+  .topbar{background:var(--card);border-bottom:1px solid var(--line);padding:16px 30px;display:flex;align-items:center;gap:18px;position:sticky;top:0;z-index:10}
+  .topbar h1{font-size:19px;font-weight:700}
+  .topbar .sub{font-size:12.5px;color:var(--grey);margin-top:2px}
+  .search{margin-left:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:13px;width:230px;color:var(--charcoal)}
+  .search:focus{outline:none;border-color:var(--iqi-red)}
+  .icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;position:relative}
+  .icon-btn .n-dot{position:absolute;top:8px;right:9px;width:8px;height:8px;background:var(--iqi-red);border-radius:50%;border:2px solid #fff}
+
+  .content{padding:28px 30px 60px;max-width:1240px;width:100%}
+  .page{display:none;animation:fade .25s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Cards & grids */
+  .grid{display:grid;gap:18px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card.pad{padding:20px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .card-h h3{font-size:15px;font-weight:700}
+  .card-h .link{font-size:12.5px;color:var(--iqi-red);cursor:pointer;font-weight:600}
+
+  /* KPI */
+  .kpi{padding:20px}
+  .kpi .top{display:flex;align-items:center;justify-content:space-between}
+  .kpi .ico-box{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px}
+  .kpi .val{font-size:30px;font-weight:800;margin-top:14px;letter-spacing:-.5px}
+  .kpi .lbl{font-size:13px;color:var(--grey);margin-top:2px}
+  .kpi .chg{font-size:12px;font-weight:600;margin-top:10px;display:inline-flex;align-items:center;gap:4px}
+  .up{color:var(--green)} .down{color:var(--iqi-red)}
+
+  .section-title{font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--grey);margin:30px 0 14px}
+
+  /* AI banner */
+  .ai-banner{background:linear-gradient(115deg,var(--charcoal),#3a1520 60%,var(--iqi-red-dark));color:#fff;border-radius:var(--radius);padding:24px 26px;display:flex;align-items:center;gap:22px;overflow:hidden;position:relative}
+  .ai-banner .spark{font-size:40px}
+  .ai-banner h2{font-size:20px;font-weight:800;margin-bottom:5px}
+  .ai-banner p{font-size:13.5px;color:rgba(255,255,255,.8);max-width:620px;line-height:1.5}
+  .ai-banner .cta{margin-left:auto;background:#fff;color:var(--iqi-red);border:none;padding:12px 22px;border-radius:10px;font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap}
+
+  /* Lists / tables */
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--grey);padding:10px 12px;border-bottom:1px solid var(--line)}
+  td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:.12s}
+  tbody tr:hover{background:var(--bg)}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:20px}
+  .pill.hot{background:#FDE7EA;color:var(--iqi-red)}
+  .pill.warm{background:#FEF3E2;color:var(--amber)}
+  .pill.cold{background:#EEF2F7;color:var(--grey)}
+  .pill.new{background:#E7F0FF;color:var(--blue)}
+  .pill.won{background:#E4F7EF;color:var(--green)}
+  .avatar-sm{width:32px;height:32px;border-radius:50%;background:#EEF0F3;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--charcoal);margin-right:9px;vertical-align:middle}
+
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .btn-primary{background:var(--iqi-red);color:#fff}
+  .btn-primary:hover{background:var(--iqi-red-dark)}
+  .btn-ghost{background:var(--bg);color:var(--charcoal);border:1px solid var(--line)}
+  .btn-ghost:hover{background:#ECEDF0}
+  .btn-dark{background:var(--charcoal);color:#fff}
+  .btn-sm{padding:6px 12px;font-size:12px}
+
+  /* AI panel generic */
+  .ai-out{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:16px;font-size:13.5px;line-height:1.6;min-height:60px;white-space:pre-wrap}
+  .ai-out.empty{color:var(--grey-light);display:flex;align-items:center;justify-content:center;text-align:center;font-style:italic}
+  .typing{color:var(--iqi-red);font-weight:600}
+  textarea,input.fld,select.fld{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:13.5px;font-family:inherit;color:var(--charcoal);background:#fff}
+  textarea:focus,input.fld:focus,select.fld:focus{outline:none;border-color:var(--iqi-red)}
+  label.f{font-size:12px;font-weight:600;color:var(--grey);display:block;margin:0 0 6px}
+  .field{margin-bottom:14px}
+
+  .chip{display:inline-block;font-size:12px;padding:6px 12px;border-radius:20px;background:var(--bg);border:1px solid var(--line);cursor:pointer;margin:0 6px 8px 0;transition:.12s}
+  .chip:hover{border-color:var(--iqi-red);color:var(--iqi-red)}
+
+  /* chat */
+  .chat{display:flex;flex-direction:column;gap:12px;max-height:380px;overflow-y:auto;padding:6px 2px}
+  .msg{max-width:78%;padding:11px 15px;border-radius:14px;font-size:13.5px;line-height:1.5}
+  .msg.them{background:var(--bg);align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.me{background:var(--iqi-red);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .msg .who{font-size:10.5px;opacity:.6;margin-bottom:3px;font-weight:600}
+
+  .progress{height:8px;background:var(--bg);border-radius:20px;overflow:hidden}
+  .progress > div{height:100%;background:var(--iqi-red);border-radius:20px;transition:width .8s}
+
+  .task-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .task-row:last-child{border-bottom:none}
+  .check{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}
+  .check.done{background:var(--green);border-color:var(--green)}
+  .task-row.done .t-title{text-decoration:line-through;color:var(--grey-light)}
+  .t-title{font-size:13.5px;font-weight:500}
+  .t-meta{font-size:11.5px;color:var(--grey);margin-top:2px}
+
+  .doc-item{display:flex;align-items:center;gap:14px;padding:15px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+  .doc-ico{width:44px;height:44px;border-radius:10px;background:var(--iqi-red-soft);color:var(--iqi-red);display:flex;align-items:center;justify-content:center;font-size:20px}
+
+  .listing-card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .listing-img{height:130px;background:linear-gradient(135deg,#c2c9d4,#8a94a6);position:relative;display:flex;align-items:flex-end;padding:10px}
+  .listing-img .tag{background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 9px;border-radius:6px}
+  .listing-b{padding:14px}
+  .listing-b .price{color:var(--iqi-red);font-weight:800;font-size:16px}
+  .listing-b .addr{font-size:12.5px;color:var(--grey);margin:3px 0 8px}
+  .spec{display:flex;gap:14px;font-size:12px;color:var(--charcoal)}
+
+  .toast{position:fixed;bottom:26px;right:26px;background:var(--charcoal);color:#fff;padding:14px 20px;border-radius:12px;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;transform:translateY(120px);opacity:0;transition:.35s;z-index:99}
+  .toast.show{transform:none;opacity:1}
+  .toast .t-ico{color:var(--green);font-size:17px}
+
+  .mini-bar{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:10px}
+  .mini-bar .b{flex:1;background:var(--iqi-red-soft);border-radius:6px 6px 0 0;position:relative;transition:.4s}
+  .mini-bar .b.hl{background:var(--iqi-red)}
+  .mini-bar .b span{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:10.5px;font-weight:700;color:var(--charcoal)}
+  .mini-bar .b em{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--grey);font-style:normal}
+
+  .insight-box{background:var(--iqi-red-soft);border-left:3px solid var(--iqi-red);border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.55}
+  .loader{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+  .loader.dark{border-color:rgba(228,0,43,.25);border-top-color:var(--iqi-red)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .flow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin-top:6px}
+  .flow-step{flex:1;min-width:120px;text-align:center;padding:14px 10px;background:var(--bg);border-radius:10px;font-size:12px;position:relative}
+  .flow-step .fs-ico{font-size:22px;display:block;margin-bottom:6px}
+  .flow-step b{display:block;font-size:12.5px}
+  .flow-arrow{color:var(--iqi-red);font-size:18px;padding:0 6px}
+
+  @media(max-width:900px){
+    .sidebar{width:70px}
+    .main{margin-left:70px}
+    .logo-text,.nav-item .badge,.nav-label,.agent-card .n,.agent-card .r,.powered{display:none}
+    .nav-item{justify-content:center}
+    .g4{grid-template-columns:repeat(2,1fr)}
+    .g3,.g2{grid-template-columns:1fr}
+    .search{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <div class="logo-mark">IQI</div>
+        <div class="logo-text"><b>IQI</b><span>GLOBAL</span></div>
+      </div>
+      <div class="powered"><span class="dot"></span> AI Assistant powered by Claude</div>
+    </div>
+    <nav>
+      <div class="nav-label">Workspace</div>
+      <div class="nav-item active" data-tab="dashboard"><span class="ico">📊</span> Dashboard</div>
+      <div class="nav-item" data-tab="leads"><span class="ico">🔥</span> Leads &amp; Follow-up<span class="badge">12</span></div>
+      <div class="nav-item" data-tab="listings"><span class="ico">🏠</span> Listings</div>
+      <div class="nav-item" data-tab="messages"><span class="ico">💬</span> WhatsApp AI<span class="badge">5</span></div>
+      <div class="nav-item" data-tab="documents"><span class="ico">📄</span> Documents</div>
+      <div class="nav-item" data-tab="insights"><span class="ico">📈</span> Market Insights</div>
+      <div class="nav-label">Automation</div>
+      <div class="nav-item" data-tab="workflows"><span class="ico">⚡</span> Workflows</div>
+    </nav>
+    <div class="agent-card">
+      <div class="avatar">HZ</div>
+      <div><div class="n">Hustle</div><div class="r">Real Estate Negotiator</div></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="sub" id="pageSub">Tuesday, 7 July 2026 · Good morning, Hustle 👋</div>
+      </div>
+      <input class="search" placeholder="Search leads, listings…">
+      <button class="icon-btn">🔔<span class="n-dot"></span></button>
+      <button class="icon-btn">⚙️</button>
+    </header>
+
+    <div class="content">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page active" id="dashboard">
+        <div class="ai-banner">
+          <div class="spark">✨</div>
+          <div>
+            <h2>Claude handled 34 tasks for you today</h2>
+            <p>Replied to 18 WhatsApp enquiries, drafted 6 listing descriptions, followed up with 8 warm leads and prepared 2 tenancy agreements — saving you an estimated <b>4.5 hours</b>.</p>
+          </div>
+          <button class="cta" onclick="go('workflows')">View automations →</button>
+        </div>
+
+        <div class="grid g4" style="margin-top:22px">
+          <div class="card kpi">
+            <div class="top"><div class="ico-box" style="background:var(--iqi-red-soft);color:var(--iqi-red)">🔥</div></div>
+            <div class="val">12</div><div class="lbl">Active hot leads</div>
+            <div class="chg up">▲ 3 new today</div>
+          </div>
+          <div class="card kpi">
+            <div class="top"><div class="ico-box" style="background:#E7F0FF;color:var(--blue)">🏠</div></div>
+            <div class="val">28</div><div class="lbl">Live listings</div>
+            <div class="chg up">▲ 5 this week</div>
+          </div>
+          <div class="card kpi">
+            <div class="top"><div class="ico-box" style="background:#E4F7EF;color:var(--green)">💰</div></div>
+            <div class="val">RM 82k</div><div class="lbl">Pipeline commission</div>
+            <div class="chg up">▲ 12% vs last month</div>
+          </div>
+          <div class="card kpi">
+            <div class="top"><div class="ico-box" style="background:#FEF3E2;color:var(--amber)">⏱️</div></div>
+            <div class="val">4.5h</div><div class="lbl">Time saved today</div>
+            <div class="chg up">▲ by Claude AI</div>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-top:22px">
+          <div class="card pad">
+            <div class="card-h"><h3>Closings this year (units)</h3><span class="link">2026</span></div>
+            <div class="mini-bar">
+              <div class="b" style="height:40%"><span>2</span><em>Jan</em></div>
+              <div class="b" style="height:55%"><span>3</span><em>Feb</em></div>
+              <div class="b" style="height:35%"><span>2</span><em>Mar</em></div>
+              <div class="b" style="height:70%"><span>4</span><em>Apr</em></div>
+              <div class="b" style="height:60%"><span>3</span><em>May</em></div>
+              <div class="b" style="height:85%"><span>5</span><em>Jun</em></div>
+              <div class="b hl" style="height:100%"><span>6</span><em>Jul</em></div>
+            </div>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h3>Today's AI to-do list</h3><span class="link" onclick="go('leads')">Open leads</span></div>
+            <div id="dashTasks">
+              <div class="task-row" onclick="toggleTask(this)"><div class="check">✓</div><div><div class="t-title">Follow up with Mr. Tan — Mont Kiara condo viewing</div><div class="t-meta">Claude drafted a WhatsApp message · ready to send</div></div></div>
+              <div class="task-row" onclick="toggleTask(this)"><div class="check">✓</div><div><div class="t-title">Send tenancy agreement to Aisyah</div><div class="t-meta">Auto-generated · awaiting your review</div></div></div>
+              <div class="task-row" onclick="toggleTask(this)"><div class="check">✓</div><div><div class="t-title">Reply to 3 PropertyGuru enquiries</div><div class="t-meta">Draft replies ready in WhatsApp AI</div></div></div>
+              <div class="task-row done" onclick="toggleTask(this)"><div class="check done">✓</div><div><div class="t-title">Post KLCC listing to 4 portals</div><div class="t-meta">Completed 8:40 AM</div></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LEADS ============ -->
+      <section class="page" id="leads">
+        <div class="grid g3">
+          <div class="card kpi"><div class="val" style="color:var(--iqi-red)">12</div><div class="lbl">🔥 Hot leads</div></div>
+          <div class="card kpi"><div class="val" style="color:var(--amber)">19</div><div class="lbl">🌤 Warm leads</div></div>
+          <div class="card kpi"><div class="val" style="color:var(--grey)">44</div><div class="lbl">❄️ Cold leads</div></div>
+        </div>
+
+        <div class="card pad" style="margin-top:22px">
+          <div class="card-h">
+            <h3>Lead inbox — auto-captured from all channels</h3>
+            <button class="btn btn-primary btn-sm" onclick="scoreLeads()"><span id="scoreIco">✨</span> AI: Score &amp; prioritise</button>
+          </div>
+          <table>
+            <thead><tr><th>Lead</th><th>Source</th><th>Interested in</th><th>AI score</th><th>Status</th><th></th></tr></thead>
+            <tbody id="leadBody">
+              <tr><td><span class="avatar-sm">DT</span>David Tan</td><td>PropertyGuru</td><td>Mont Kiara · 3R condo</td><td class="lscore">—</td><td><span class="pill new">New</span></td><td><button class="btn btn-ghost btn-sm" onclick="draftFollowup('David Tan','Mont Kiara 3-room condo')">Draft follow-up</button></td></tr>
+              <tr><td><span class="avatar-sm">SL</span>Siti Liyana</td><td>Facebook Ad</td><td>Setapak · below RM500k</td><td class="lscore">—</td><td><span class="pill new">New</span></td><td><button class="btn btn-ghost btn-sm" onclick="draftFollowup('Siti Liyana','Setapak property below RM500k')">Draft follow-up</button></td></tr>
+              <tr><td><span class="avatar-sm">JW</span>Jason Wong</td><td>WhatsApp</td><td>KLCC · investment unit</td><td class="lscore">—</td><td><span class="pill warm">Warm</span></td><td><button class="btn btn-ghost btn-sm" onclick="draftFollowup('Jason Wong','KLCC investment unit')">Draft follow-up</button></td></tr>
+              <tr><td><span class="avatar-sm">AR</span>Aisyah Rahman</td><td>iProperty</td><td>Cheras · rent 2R</td><td class="lscore">—</td><td><span class="pill warm">Warm</span></td><td><button class="btn btn-ghost btn-sm" onclick="draftFollowup('Aisyah Rahman','Cheras 2-room rental')">Draft follow-up</button></td></tr>
+              <tr><td><span class="avatar-sm">RK</span>Ramesh Kumar</td><td>Referral</td><td>Puchong · landed house</td><td class="lscore">—</td><td><span class="pill cold">Cold</span></td><td><button class="btn btn-ghost btn-sm" onclick="draftFollowup('Ramesh Kumar','Puchong landed house')">Draft follow-up</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card pad" style="margin-top:22px">
+          <div class="card-h"><h3>✍️ AI follow-up composer</h3><span class="link" id="fuLang" onclick="toggleLang()">🌐 EN / BM</span></div>
+          <div class="ai-out empty" id="followupOut">Click "Draft follow-up" on any lead above, and Claude will write a personalised message in seconds.</div>
+          <div id="fuActions" style="margin-top:14px;display:none">
+            <button class="btn btn-primary btn-sm" onclick="showToast('Message sent via WhatsApp ✓')">Send via WhatsApp</button>
+            <button class="btn btn-ghost btn-sm" onclick="regenFollowup()">↻ Regenerate</button>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Reminder set for 2 days ⏰')">Schedule reminder</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LISTINGS ============ -->
+      <section class="page" id="listings">
+        <div class="card pad">
+          <div class="card-h"><h3>🏠 AI Listing Description Generator</h3></div>
+          <p style="font-size:13px;color:var(--grey);margin-bottom:16px">Fill the basics — Claude writes a polished, portal-ready description in English &amp; Bahasa Malaysia, plus hashtags for social media.</p>
+          <div class="grid g2">
+            <div>
+              <div class="field"><label class="f">Property title</label><input class="fld" id="lp_title" value="Vista Kiara Condominium"></div>
+              <div class="field"><label class="f">Location</label><input class="fld" id="lp_loc" value="Mont Kiara, Kuala Lumpur"></div>
+              <div class="field"><label class="f">Type &amp; size</label><input class="fld" id="lp_type" value="3-room, 1,250 sqft, high floor"></div>
+            </div>
+            <div>
+              <div class="field"><label class="f">Price</label><input class="fld" id="lp_price" value="RM 850,000"></div>
+              <div class="field"><label class="f">Key features (comma separated)</label><input class="fld" id="lp_feat" value="fully furnished, KLCC view, 2 car parks, near MRT, infinity pool"></div>
+              <div class="field"><label class="f">Tone</label>
+                <select class="fld" id="lp_tone"><option>Warm &amp; inviting</option><option>Luxury / premium</option><option>Investor-focused</option><option>Young family</option></select>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="genListing()"><span id="lgIco">✨</span> Generate description</button>
+          <div class="ai-out empty" id="listingOut" style="margin-top:16px">Your AI-written listing will appear here.</div>
+          <div id="lgActions" style="margin-top:14px;display:none">
+            <button class="btn btn-dark btn-sm" onclick="showToast('Copied to clipboard ✓')">Copy</button>
+            <button class="btn btn-primary btn-sm" onclick="showToast('Published to PropertyGuru, iProperty, Mudah & FB ✓')">Publish to 4 portals</button>
+          </div>
+        </div>
+
+        <div class="section-title">Your live listings</div>
+        <div class="grid g3">
+          <div class="listing-card"><div class="listing-img"><span class="tag">📸 8 photos</span></div><div class="listing-b"><div class="price">RM 850,000</div><div class="addr">Vista Kiara, Mont Kiara</div><div class="spec"><span>🛏 3</span><span>🛁 2</span><span>📐 1,250 sf</span></div></div></div>
+          <div class="listing-card"><div class="listing-img" style="background:linear-gradient(135deg,#d4c2c9,#a68a94)"><span class="tag">📸 12 photos</span></div><div class="listing-b"><div class="price">RM 1.2M</div><div class="addr">The Binjai, KLCC</div><div class="spec"><span>🛏 2</span><span>🛁 2</span><span>📐 1,800 sf</span></div></div></div>
+          <div class="listing-card"><div class="listing-img" style="background:linear-gradient(135deg,#c2d4c9,#8aa694)"><span class="tag">📸 6 photos</span></div><div class="listing-b"><div class="price">RM 2,200/mo</div><div class="addr">Sunway Velocity, Cheras</div><div class="spec"><span>🛏 2</span><span>🛁 1</span><span>📐 850 sf</span></div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ MESSAGES ============ -->
+      <section class="page" id="messages">
+        <div class="grid g2">
+          <div class="card pad">
+            <div class="card-h"><h3>💬 WhatsApp — Live enquiry</h3><span class="pill won">🤖 Auto-reply ON</span></div>
+            <div class="chat" id="chatBox">
+              <div class="msg them"><div class="who">David Tan · PropertyGuru lead</div>Hi, is the Mont Kiara unit still available? What's the price and can I view this weekend?</div>
+              <div class="msg me"><div class="who">Claude drafted ✍️</div>Hi David! Yes, the Vista Kiara 3-room unit (1,250 sqft, high floor, KLCC view) is still available at RM850,000, fully furnished. I have viewing slots this Sat 2–5pm & Sun 11am–1pm. Which works better for you? 😊</div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <input class="fld" id="chatIn" placeholder="Type a customer message…" onkeydown="if(event.key==='Enter')sendChat()">
+              <button class="btn btn-primary" onclick="sendChat()">Send</button>
+            </div>
+            <div style="margin-top:12px">
+              <span class="chip" onclick="quickAsk('Is there parking included?')">Parking?</span>
+              <span class="chip" onclick="quickAsk('Can I get a lower price?')">Nego price?</span>
+              <span class="chip" onclick="quickAsk('What is the maintenance fee?')">Maintenance fee?</span>
+              <span class="chip" onclick="quickAsk('Is it near MRT?')">Near MRT?</span>
+            </div>
+          </div>
+
+          <div class="card pad">
+            <div class="card-h"><h3>⚡ Instant reply templates</h3></div>
+            <p style="font-size:13px;color:var(--grey);margin-bottom:14px">Claude auto-answers the FAQs you get 20× a day — in the customer's language, 24/7.</p>
+            <div class="doc-item"><div class="doc-ico">🕐</div><div><b style="font-size:13.5px">Availability &amp; pricing</b><div class="t-meta">Auto-replied 18× today</div></div></div>
+            <div class="doc-item"><div class="doc-ico">📅</div><div><b style="font-size:13.5px">Book a viewing</b><div class="t-meta">Syncs to your calendar · 6 booked</div></div></div>
+            <div class="doc-item"><div class="doc-ico">🏦</div><div><b style="font-size:13.5px">Loan &amp; down-payment questions</b><div class="t-meta">Auto-replied 9× today</div></div></div>
+            <div class="doc-item"><div class="doc-ico">🌐</div><div><b style="font-size:13.5px">Multi-language (EN · BM · 中文)</b><div class="t-meta">Detects &amp; replies automatically</div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DOCUMENTS ============ -->
+      <section class="page" id="documents">
+        <div class="card pad">
+          <div class="card-h"><h3>📄 Auto-generate documents</h3></div>
+          <p style="font-size:13px;color:var(--grey);margin-bottom:16px">No more manual copy-paste. Pick a template, fill a few fields, and Claude produces a ready-to-send draft.</p>
+          <div class="grid g2">
+            <div>
+              <div class="field"><label class="f">Document type</label>
+                <select class="fld" id="dc_type"><option>Tenancy Agreement</option><option>Booking Form / Offer to Purchase</option><option>Viewing confirmation letter</option><option>Commission invoice</option></select>
+              </div>
+              <div class="field"><label class="f">Client name</label><input class="fld" id="dc_client" value="Aisyah Rahman"></div>
+              <div class="field"><label class="f">Property</label><input class="fld" id="dc_prop" value="Sunway Velocity, Cheras — Unit A-12-3"></div>
+            </div>
+            <div>
+              <div class="field"><label class="f">Amount</label><input class="fld" id="dc_amt" value="RM 2,200 / month"></div>
+              <div class="field"><label class="f">Key terms</label><input class="fld" id="dc_terms" value="12-month tenancy, 2 months deposit, move-in 1 Aug 2026"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="genDoc()"><span id="dcIco">✨</span> Generate document</button>
+          <div class="ai-out empty" id="docOut" style="margin-top:16px">Your generated document draft will appear here.</div>
+          <div id="dcActions" style="margin-top:14px;display:none">
+            <button class="btn btn-dark btn-sm" onclick="showToast('Downloaded as PDF ✓')">⬇ Download PDF</button>
+            <button class="btn btn-primary btn-sm" onclick="showToast('Sent to client for e-signature ✓')">Send for e-sign</button>
+          </div>
+        </div>
+
+        <div class="section-title">Recent documents</div>
+        <div class="card pad">
+          <div class="doc-item"><div class="doc-ico">📄</div><div style="flex:1"><b style="font-size:13.5px">Tenancy Agreement — Jason Wong</b><div class="t-meta">The Binjai, KLCC · generated yesterday</div></div><span class="pill won">Signed</span></div>
+          <div class="doc-item"><div class="doc-ico">📝</div><div style="flex:1"><b style="font-size:13.5px">Booking Form — David Tan</b><div class="t-meta">Vista Kiara · generated 2 days ago</div></div><span class="pill warm">Awaiting sign</span></div>
+          <div class="doc-item" style="margin-bottom:0"><div class="doc-ico">🧾</div><div style="flex:1"><b style="font-size:13.5px">Commission Invoice — #INV-2041</b><div class="t-meta">RM 12,750 · generated 3 days ago</div></div><span class="pill won">Paid</span></div>
+        </div>
+      </section>
+
+      <!-- ============ INSIGHTS ============ -->
+      <section class="page" id="insights">
+        <div class="card pad">
+          <div class="card-h"><h3>📈 Instant market analysis for clients</h3></div>
+          <p style="font-size:13px;color:var(--grey);margin-bottom:16px">Ask a market question the way a client would. Claude pulls comparables and gives you a client-ready answer.</p>
+          <div style="display:flex;gap:8px">
+            <input class="fld" id="insQ" value="What's a fair asking price for a 3-room condo in Mont Kiara?" onkeydown="if(event.key==='Enter')genInsight()">
+            <button class="btn btn-primary" onclick="genInsight()"><span id="insIco">✨</span> Analyse</button>
+          </div>
+          <div style="margin-top:12px">
+            <span class="chip" onclick="setInsight('Is Cheras a good area for rental yield?')">Rental yield in Cheras?</span>
+            <span class="chip" onclick="setInsight('How much has KLCC property appreciated in 5 years?')">KLCC 5-yr appreciation?</span>
+            <span class="chip" onclick="setInsight('Best areas under RM500k for young families?')">Affordable family areas?</span>
+          </div>
+          <div class="ai-out empty" id="insightOut" style="margin-top:16px">Ask a question above to see Claude's market analysis.</div>
+        </div>
+
+        <div class="grid g2" style="margin-top:22px">
+          <div class="card pad">
+            <div class="card-h"><h3>Mont Kiara — recent comparables</h3></div>
+            <table>
+              <thead><tr><th>Project</th><th>Size</th><th>PSF</th><th>Sold</th></tr></thead>
+              <tbody>
+                <tr><td>Vista Kiara</td><td>1,250 sf</td><td>RM 680</td><td>Jun 2026</td></tr>
+                <tr><td>Kiara 9</td><td>1,300 sf</td><td>RM 710</td><td>May 2026</td></tr>
+                <tr><td>Verve Suites</td><td>1,180 sf</td><td>RM 735</td><td>May 2026</td></tr>
+                <tr><td>Seni Mont Kiara</td><td>1,400 sf</td><td>RM 690</td><td>Apr 2026</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h3>Avg PSF trend (Mont Kiara)</h3></div>
+            <div class="mini-bar">
+              <div class="b" style="height:55%"><span>620</span><em>'22</em></div>
+              <div class="b" style="height:62%"><span>640</span><em>'23</em></div>
+              <div class="b" style="height:70%"><span>660</span><em>'24</em></div>
+              <div class="b" style="height:82%"><span>690</span><em>'25</em></div>
+              <div class="b hl" style="height:95%"><span>705</span><em>'26</em></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WORKFLOWS ============ -->
+      <section class="page" id="workflows">
+        <div class="ai-banner">
+          <div class="spark">⚡</div>
+          <div>
+            <h2>Your automation library</h2>
+            <p>These run automatically in the background so you can focus on closing deals. Toggle any workflow on or off.</p>
+          </div>
+        </div>
+
+        <div class="section-title">How a new lead flows automatically</div>
+        <div class="card pad">
+          <div class="flow">
+            <div class="flow-step"><span class="fs-ico">📥</span><b>Lead arrives</b>PropertyGuru / FB / WhatsApp</div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="fs-ico">🤖</span><b>Claude replies</b>&lt; 1 min, right language</div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="fs-ico">🎯</span><b>Scores &amp; tags</b>Hot / warm / cold</div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="fs-ico">📅</span><b>Books viewing</b>Adds to calendar</div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="fs-ico">🔔</span><b>Reminds you</b>Follow-up nudges</div>
+          </div>
+        </div>
+
+        <div class="section-title">Active automations</div>
+        <div class="grid g2" id="wfGrid">
+          <div class="card pad"><div style="display:flex;align-items:center;gap:12px"><div class="doc-ico">💬</div><div style="flex:1"><b style="font-size:14px">Instant WhatsApp auto-reply</b><div class="t-meta">Answers enquiries 24/7 in EN/BM/中文</div></div><label class="switch"></label></div></div>
+          <div class="card pad"><div style="display:flex;align-items:center;gap:12px"><div class="doc-ico">🎯</div><div style="flex:1"><b style="font-size:14px">Lead scoring &amp; routing</b><div class="t-meta">Prioritises hottest buyers first</div></div><label class="switch"></label></div></div>
+          <div class="card pad"><div style="display:flex;align-items:center;gap:12px"><div class="doc-ico">🔔</div><div style="flex:1"><b style="font-size:14px">Smart follow-up reminders</b><div class="t-meta">No warm lead goes cold</div></div><label class="switch"></label></div></div>
+          <div class="card pad"><div style="display:flex;align-items:center;gap:12px"><div class="doc-ico">🏠</div><div style="flex:1"><b style="font-size:14px">Auto listing → 4 portals</b><div class="t-meta">Write once, post everywhere</div></div><label class="switch"></label></div></div>
+          <div class="card pad"><div style="display:flex;align-items:center;gap:12px"><div class="doc-ico">📄</div><div style="flex:1"><b style="font-size:14px">Document auto-drafting</b><div class="t-meta">Tenancy, booking, invoices</div></div><label class="switch"></label></div></div>
+          <div class="card pad"><div style="display:flex;align-items:center;gap:12px"><div class="doc-ico">📊</div><div style="flex:1"><b style="font-size:14px">Weekly performance report</b><div class="t-meta">Emailed to you every Monday</div></div><label class="switch"></label></div></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="t-ico">✓</span><span id="toastMsg">Done</span></div>
+
+<style>
+  .switch{width:44px;height:26px;background:var(--green);border-radius:20px;position:relative;cursor:pointer;flex-shrink:0;transition:.2s}
+  .switch::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.off{background:var(--line)}
+  .switch.off::after{right:21px}
+</style>
+
+<script>
+/* ---------- Tab switching ---------- */
+const titles={
+  dashboard:['Dashboard','Tuesday, 7 July 2026 · Good morning, Hustle 👋'],
+  leads:['Leads & Follow-up','Every enquiry captured, scored and followed up automatically'],
+  listings:['Listings','Write a listing once — Claude polishes and publishes it everywhere'],
+  messages:['WhatsApp AI','Reply to every customer instantly, 24/7, in their language'],
+  documents:['Documents','Generate tenancy agreements, booking forms & invoices in seconds'],
+  insights:['Market Insights','Client-ready market analysis on demand'],
+  workflows:['Workflows','Automations working quietly in the background']
+};
+function go(tab){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.tab===tab));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===tab));
+  document.getElementById('pageTitle').textContent=titles[tab][0];
+  document.getElementById('pageSub').textContent=titles[tab][1];
+  document.querySelector('.content').scrollTo(0,0);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>go(n.dataset.tab)));
+
+/* ---------- Toast ---------- */
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ---------- Typewriter helper ---------- */
+function typeInto(el,text,done){
+  el.classList.remove('empty');el.textContent='';
+  let i=0;const chunk=3,speed=10;
+  (function step(){
+    if(i<text.length){
+      el.textContent+=text.slice(i,i+chunk);i+=chunk;
+      el.scrollTop=el.scrollHeight;setTimeout(step,speed);
+    } else if(done) done();
+  })();
+}
+function spin(el){el.classList.remove('empty');el.innerHTML='<span class="loader dark"></span> <span class="typing">Claude is thinking…</span>';}
+
+/* ---------- Dashboard tasks ---------- */
+function toggleTask(row){
+  row.classList.toggle('done');
+  row.querySelector('.check').classList.toggle('done');
+}
+
+/* ---------- Leads: scoring ---------- */
+function scoreLeads(){
+  const ico=document.getElementById('scoreIco');ico.innerHTML='<span class="loader"></span>';
+  const scores=[
+    {v:'92 · 🔥 Hot',c:'hot',label:'Hot'},
+    {v:'88 · 🔥 Hot',c:'hot',label:'Hot'},
+    {v:'74 · 🌤 Warm',c:'warm',label:'Warm'},
+    {v:'69 · 🌤 Warm',c:'warm',label:'Warm'},
+    {v:'41 · ❄️ Cold',c:'cold',label:'Cold'}
+  ];
+  const rows=document.querySelectorAll('#leadBody tr');
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i>=rows.length){clearInterval(iv);ico.textContent='✨';showToast('5 leads scored — hottest buyers moved to top ✓');return;}
+    const cell=rows[i].querySelector('.lscore');
+    cell.innerHTML='<b style="color:var(--iqi-red)">'+scores[i].v+'</b>';
+    const st=rows[i].querySelectorAll('td')[4];
+    st.innerHTML='<span class="pill '+scores[i].c+'">'+scores[i].label+'</span>';
+    i++;
+  },420);
+}
+
+/* ---------- Leads: follow-up composer ---------- */
+let curLead='',curTopic='',lang='EN';
+function toggleLang(){lang=lang==='EN'?'BM':'EN';document.getElementById('fuLang').textContent='🌐 '+(lang==='EN'?'EN / BM':'BM / EN');if(curLead)draftFollowup(curLead,curTopic);}
+function fuText(name,topic){
+  const first=name.split(' ')[0];
+  if(lang==='BM'){
+    return `Hi ${first}, saya Hustle dari IQI Global 😊\n\nTerima kasih kerana berminat dengan ${topic}. Unit ini masih tersedia dan sangat sesuai untuk keperluan anda.\n\nSaya ada slot untuk lihat rumah hujung minggu ini — Sabtu 2–5 petang atau Ahad 11 pagi. Yang mana lebih sesuai untuk ${first}?\n\nSaya juga boleh bantu semak kelayakan pinjaman jika perlu. Nanti saya WhatsApp gambar terkini ya! 🏠`;
+  }
+  return `Hi ${first}, this is Hustle from IQI Global 😊\n\nThanks for your interest in the ${topic}! Great news — it's still available and ticks a lot of the boxes you mentioned.\n\nI've got two viewing slots this weekend: Saturday 2–5pm or Sunday 11am. Which works better for you?\n\nHappy to also help check your loan eligibility so you know your budget upfront. I'll send over the latest photos on WhatsApp shortly! 🏠`;
+}
+function draftFollowup(name,topic){
+  curLead=name;curTopic=topic;
+  go('leads'); // stay on leads
+  const out=document.getElementById('followupOut');
+  document.getElementById('fuActions').style.display='none';
+  spin(out);
+  out.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{typeInto(out,fuText(name,topic),()=>{document.getElementById('fuActions').style.display='block';});},700);
+}
+function regenFollowup(){if(curLead)draftFollowup(curLead,curTopic);}
+
+/* ---------- Listings generator ---------- */
+function genListing(){
+  const ico=document.getElementById('lgIco');ico.innerHTML='<span class="loader"></span>';
+  const out=document.getElementById('listingOut');
+  document.getElementById('lgActions').style.display='none';
+  const t=document.getElementById('lp_title').value,loc=document.getElementById('lp_loc').value,
+        ty=document.getElementById('lp_type').value,pr=document.getElementById('lp_price').value,
+        ft=document.getElementById('lp_feat').value.split(',').map(s=>s.trim()).filter(Boolean),
+        tone=document.getElementById('lp_tone').value;
+  spin(out);
+  const text=
+`✨ ${t.toUpperCase()} — ${loc} ✨
+${pr} · ${ty}
+
+Wake up to sweeping city views in this ${tone.toLowerCase()} home at ${t}, one of ${loc}'s most sought-after addresses. Thoughtfully finished and move-in ready, it offers the perfect blend of comfort, convenience and lifestyle.
+
+Highlights you'll love:
+${ft.map(f=>'  ✓ '+f.charAt(0).toUpperCase()+f.slice(1)).join('\n')}
+
+Minutes from international schools, cafés and shopping — with easy highway and MRT access to the rest of KL. A rare opportunity at ${pr}.
+
+📲 WhatsApp Hustle (IQI Global) today to arrange your private viewing.
+
+—— Bahasa Malaysia ——
+${t} di ${loc} kini untuk dijual pada ${pr}. ${ty}, lengkap dengan ${ft.slice(0,3).join(', ')} dan banyak lagi. Lokasi strategik, dekat sekolah, MRT & pusat beli-belah. Hubungi Hustle dari IQI Global untuk tempahan lihat rumah!
+
+#${loc.split(',')[0].replace(/\s/g,'')} #PropertyMalaysia #IQIGlobal #RumahUntukDijual #KLProperty`;
+  setTimeout(()=>{typeInto(out,text,()=>{document.getElementById('lgActions').style.display='block';ico.textContent='✨';showToast('Listing description generated ✓');});},700);
+}
+
+/* ---------- WhatsApp chat ---------- */
+const replies={
+  'parking':'Yes! The unit comes with 2 dedicated covered car park bays 🚗 — a real plus for this area. Would you like to see them during a viewing?',
+  'nego':'The seller has priced it competitively vs recent transactions, but there is a little room to negotiate for a serious buyer. If you\'re ready to proceed, I\'ll put forward your best offer and fight for the best price for you 💪',
+  'maintenance':'The maintenance fee is around RM0.33/sqft, so roughly RM410/month for this unit — which includes 24hr security, gym, infinity pool and the sky lounge. Great value for the facilities 👍',
+  'mrt':'Yes 🚆 — it\'s about a 6-minute walk to the nearest MRT station, and there\'s also a free shuttle during peak hours. Very convenient for daily commuting!',
+  'default':'Great question! Let me confirm the exact details for you and get right back — in the meantime, would you like to lock in a viewing this weekend so you don\'t miss it? 😊'
+};
+function botReply(q){
+  q=q.toLowerCase();
+  if(q.includes('park'))return replies.parking;
+  if(q.includes('nego')||q.includes('lower')||q.includes('discount')||q.includes('price'))return replies.nego;
+  if(q.includes('mainten')||q.includes('fee'))return replies.maintenance;
+  if(q.includes('mrt')||q.includes('lrt')||q.includes('transport')||q.includes('near'))return replies.mrt;
+  return replies.default;
+}
+function pushMsg(cls,who,txt){
+  const box=document.getElementById('chatBox');
+  const d=document.createElement('div');d.className='msg '+cls;
+  d.innerHTML='<div class="who">'+who+'</div>'+txt;
+  box.appendChild(d);box.scrollTop=box.scrollHeight;return d;
+}
+function sendChat(){
+  const inp=document.getElementById('chatIn');const q=inp.value.trim();if(!q)return;
+  inp.value='';
+  pushMsg('them','Customer',q);
+  const typing=pushMsg('me','Claude is typing…','<span class="loader"></span>');
+  setTimeout(()=>{typing.innerHTML='<div class="who">Claude auto-reply 🤖</div>'+botReply(q);
+    document.getElementById('chatBox').scrollTop=99999;},900);
+}
+function quickAsk(q){document.getElementById('chatIn').value=q;sendChat();}
+
+/* ---------- Documents ---------- */
+function genDoc(){
+  const ico=document.getElementById('dcIco');ico.innerHTML='<span class="loader"></span>';
+  const out=document.getElementById('docOut');document.getElementById('dcActions').style.display='none';
+  const ty=document.getElementById('dc_type').value,cl=document.getElementById('dc_client').value,
+        pr=document.getElementById('dc_prop').value,am=document.getElementById('dc_amt').value,
+        tm=document.getElementById('dc_terms').value;
+  spin(out);
+  const today='7 July 2026';
+  let text;
+  if(ty.startsWith('Tenancy')){
+    text=`TENANCY AGREEMENT (DRAFT)
+Prepared by Hustle · IQI Global · ${today}
+
+THIS AGREEMENT is made between the Landlord and ${cl} ("the Tenant").
+
+PROPERTY: ${pr}
+RENT: ${am}
+TERMS: ${tm}
+
+1. The Tenant shall pay the monthly rent in advance on or before the 1st of each month.
+2. A security deposit as stated above shall be held against damages and unpaid utilities.
+3. The Tenant shall keep the premises in good and tenantable condition.
+4. Either party may terminate with two (2) months' written notice after the fixed term.
+5. Utilities (electricity, water, internet) shall be borne by the Tenant.
+
+Signed: ________________ (Landlord)   ________________ (${cl})
+
+⚠️ AI-generated draft — please review with your agency's standard legal template before signing.`;
+  } else if(ty.startsWith('Booking')){
+    text=`OFFER TO PURCHASE / BOOKING FORM (DRAFT)
+IQI Global · ${today}
+
+Purchaser: ${cl}
+Property: ${pr}
+Offer amount: ${am}
+Terms: ${tm}
+
+The Purchaser hereby offers to purchase the above property and encloses the earnest deposit. Upon acceptance, the parties shall execute the Sale & Purchase Agreement within 14 days.
+
+Agent: Hustle (IQI Global)
+
+⚠️ AI-generated draft for review.`;
+  } else if(ty.startsWith('Viewing')){
+    text=`VIEWING CONFIRMATION
+IQI Global · ${today}
+
+Dear ${cl},
+
+This confirms your property viewing:
+Property: ${pr}
+Details: ${tm}
+
+I look forward to meeting you. Please WhatsApp me if anything changes.
+
+Warm regards,
+Hustle · IQI Global`;
+  } else {
+    text=`COMMISSION INVOICE (DRAFT)  #INV-2042
+IQI Global · ${today}
+
+Bill to: ${cl}
+Re: ${pr}
+Amount due: ${am}
+Notes: ${tm}
+
+Payment terms: 14 days. Thank you for your business.
+Hustle · IQI Global`;
+  }
+  setTimeout(()=>{typeInto(out,text,()=>{document.getElementById('dcActions').style.display='block';ico.textContent='✨';showToast(ty+' generated ✓');});},700);
+}
+
+/* ---------- Insights ---------- */
+function setInsight(q){document.getElementById('insQ').value=q;genInsight();}
+function genInsight(){
+  const ico=document.getElementById('insIco');ico.innerHTML='<span class="loader"></span>';
+  const out=document.getElementById('insightOut');
+  const q=document.getElementById('insQ').value.toLowerCase();
+  spin(out);
+  let text;
+  if(q.includes('cheras')&&q.includes('yield')||q.includes('rental yield')){
+    text=`📊 CHERAS RENTAL YIELD — quick take for your client:
+
+Based on recent transactions, Cheras condos are averaging a gross rental yield of 4.2%–5.1%, which is above the KL average (~3.8%). A RM480k 2-room unit at Sunway Velocity typically rents for RM2,000–2,300/month.
+
+Why it works: mature area, direct MRT & highway access, strong tenant demand from nearby offices and Sunway Velocity Mall.
+
+👉 Talking point for your client: "Cheras gives you stronger cash-flow yield than KLCC, with lower entry price — ideal for a first investment property."`;
+  } else if(q.includes('klcc')&&q.includes('appreciat')){
+    text=`📈 KLCC 5-YEAR APPRECIATION:
+
+KLCC high-end condos have appreciated roughly 18–24% over the past 5 years (approx 3.5–4.5% p.a.), with premium projects like The Binjai and Four Seasons outperforming.
+
+Rental yields sit around 3.5–4.0%, but the appeal is capital preservation + prestige + strong expat tenant pool.
+
+👉 Client angle: "KLCC is a store-of-value play — steady appreciation and a globally recognised address, rather than the highest yield."`;
+  } else if(q.includes('under')&&q.includes('500')||q.includes('family')){
+    text=`🏡 BEST AREAS UNDER RM500K FOR YOUNG FAMILIES:
+
+1. Setapak — from ~RM420k, near TAR UMT, good schools, KL city access.
+2. Kajang / Semenyih — landed options possible under RM500k, family-friendly, MRT line.
+3. Cheras — from ~RM450k, mature amenities, MRT, malls.
+4. Rawang — best value for space, newer townships, growing fast.
+
+👉 Recommend Setapak or Cheras for the best balance of price, connectivity and school access.`;
+  } else {
+    text=`📊 FAIR PRICE — MONT KIARA 3-ROOM CONDO:
+
+Recent comparables (last 3 months) show an average of RM690–735 PSF:
+ • Vista Kiara — RM680 PSF (Jun '26)
+ • Kiara 9 — RM710 PSF (May '26)
+ • Verve Suites — RM735 PSF (May '26)
+
+For a 1,250 sqft unit, a fair asking range is RM850k–RM915k, with RM850k being competitive and quick-to-move.
+
+👉 Client talking point: "Priced at RM680 PSF, this unit sits at the lower end of recent Mont Kiara transactions — strong value versus the RM710–735 PSF neighbours."`;
+  }
+  setTimeout(()=>{out.classList.remove('empty');out.innerHTML='<div class="insight-box" id="insBox"></div>';
+    typeInto(document.getElementById('insBox'),text,()=>{ico.textContent='✨';showToast('Market analysis ready ✓');});},700);
+}
+
+/* ---------- Workflow toggles ---------- */
+document.querySelectorAll('.switch').forEach(s=>s.addEventListener('click',()=>{
+  s.classList.toggle('off');
+  showToast(s.classList.contains('off')?'Automation paused':'Automation active ✓');
+}));
+</script>
+</body>
+</html>
